@@ -1,0 +1,1272 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=30mm,top=27mm,bottom=28mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{lmodern,array}
+\usepackage{microtype}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{143C50}
+\definecolor{accent}{HTML}{176067}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+  pdfauthor={Ali Uyar},
+  pdftitle={The Sidon–analyticity dichotomy on the integers},
+  pdfsubject={Green's Problem 96. Proof and guide to the Lean formalization.}]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{The Sidon--analyticity dichotomy}}
+\fancyhead[R]{\small\color{ink}Green 96}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{prop}[lemma]{Proposition}
+\newtheorem{cor}[lemma]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\T}{\mathbb T}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\test}[2]{\norm{#1}_{#2}}
+\newcommand{\cosn}[1]{C_{#1}}
+\newcommand{\sinn}[1]{S_{#1}}
+\newcommand{\bin}[2]{\binom{#1}{#2}}
+\newcommand{\rate}{\mathcal R}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ha}{\widehat}
+\newcommand{\const}{\mathrm e}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.2em}
+\setlength{\emergencystretch}{1.5em}
+\widowpenalty=9500
+\clubpenalty=9500
+\raggedbottom
+\allowdisplaybreaks[1]
+\numberwithin{equation}{section}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\small\color{accent}\textsc{Harmonic analysis}\quad$\cdot$\quad\textsc{Green's Problem 96}}\\[11pt]
+{\LARGE\bfseries\color{ink}The Sidon--analyticity dichotomy\\[4pt] on the integers}\\[11pt]
+{\small Ali Uyar\\[3pt]
+Independent Researcher, Austria\quad$\cdot$\quad\href{https://orcid.org/0009-0005-7490-8446}{ORCID 0009-0005-7490-8446}\quad$\cdot$\quad\href{https://aliuyar.dev/math/sidon-analyticity-dichotomy/}{aliuyar.dev}\\[2pt]
+December 28, 2026}
+\end{center}
+
+\begin{abstract}
+Let \(E\subseteq\Z\). If \(E\) fails the Fourier Sidon inequality,
+every function operating on real restrictions of integrable Fourier
+transforms is real analytic near zero. We prove a uniform exponential
+lower bound for phase multipliers. A hypothetical small upper bound
+first gives a probability density with unusually low entropy relative
+to its Fourier bias. An argument on the biased discrete cube then
+groups many frequencies into classes whose differences have large
+Fourier coefficients under a single bounded density. Dissociated
+representatives of these classes give a polynomial with controlled
+translates, contradicting the original multiplier bound. We deduce the
+equivalent Fourier--Stieltjes result, including analyticity at both
+endpoints, and give a Lean formalization of the dichotomy.
+\end{abstract}
+
+\section{Statement and strategy}\label{sec:setup}
+Use probability Haar measure on \(\T=\R/\Z\), write
+\(\chi_n(x)=e^{2\pi i n x}\), and put \(C_n=\re\chi_n\),
+\(S_n=\im\chi_n\). For \(E\subseteq\Z\) let
+\[
+ A_E=\{\ha f|_E:f\in L^1(\T)\},\qquad
+ B_E=\{\ha\mu|_E:\mu\in M(\T)\},
+ \qquad \ha\mu(n)=\int\chi_{-n}\,d\mu .
+\]
+Here \(M(\T)\) denotes the finite complex Borel measures and
+\(\ha f(n)=\int f\chi_{-n}\) for \(f\in L^1(\T)\).
+An element is real if all its coordinates are real. The space \(c_0(E)\)
+consists of those sequences with only finitely many coordinates of
+modulus at least \(\ep\) for each \(\ep>0\).
+
+\begin{theorem}\label{th:main}
+For every \(E\subseteq\Z\) exactly one of the following holds.
+\begin{enumerate}
+\item \(A_E=c_0(E)\).
+\item For every \(\delta>0\), if \(F\colon(-\delta,\delta)\to\C\)
+satisfies \(F\circ u\in A_E\) for every real \(u\in A_E\) with
+\(\norm{u}_\infty<\delta\), then \(F\) is real analytic near \(0\).
+\end{enumerate}
+One may equivalently use \(B_E=\ell^\infty(E)\) for the first alternative.
+For the second, one may require every \(F\colon[-1,1]\to\C\) operating on
+real elements of \(B_E\) with values in that interval to be real analytic
+there, with local analytic extensions at both endpoints.
+\end{theorem}
+
+This proves Problem~96 of Green~\cite{Green} and the circle case
+of the dichotomy in
+Bourgain's 1986 ICM address~\cite[\S4, Conjecture~(*)]{Bourgain}
+and Kahane--Katznelson~\cite[Problem~1]{KK}. On an infinite
+set, the two restriction algebras differ. The constant \(1\) belongs
+to \(B_E\), whereas \(A_E\subseteq c_0(E)\). The equivalence concerns the
+assertions about each algebra. No continuity or measurability of an
+operating function is assumed.
+
+\paragraph{The interval for \(A_E\).}
+One can instead test all \(F\colon[-1,1]\to\C\) carrying real
+\(u\in A_E\) valued in this closed interval into \(A_E\), and require
+analyticity \emph{at zero}. Indeed, restrict to the open interval
+in one direction. For the converse, given a local operator take
+\(0<r<\delta\) and test \(s\mapsto F(rs)\) on \([-1,1]\).
+The stronger conclusion at every point belongs to the unital problem.
+For example, the indicator of \(\{1\}\) sends each such \(A_E\) input
+to a finitely supported sequence and is discontinuous at \(1\).
+
+\subsection{Finite tests}
+Write \(\norm{v}_E\le M\) if for every finitely supported family \(z\)
+on \(E\),
+\begin{equation}\label{eq:test}
+  \abs{\sum_{n\in E} z_n v(n)}
+     \le M\norm{\sum_{n\in E}z_n\chi_n}_\infty .
+\end{equation}
+This is the quotient norm in \(B_E\), allowing the value \(+\infty\)
+outside \(B_E\). Indeed, extend the functional on the span of the
+\(\chi_{-n}\) by Hahn--Banach and use the Riesz representation theorem.
+Reflection of the circle accounts for the sign. Testing translated
+polynomials shows that multiplying coefficients by \(v\) has operator
+norm at most \(M\) on this span with the uniform norm. In particular
+the test norm is submultiplicative. A pointwise limit of a uniformly
+test-bounded family satisfies the same bound.
+
+Call \(E\) Sidon if there is \(C>0\) such that
+\begin{equation}\label{eq:sid}
+ \sum_{n\in E}|z_n|\le C\norm{\sum_{n\in E}z_n\chi_n}_\infty
+\end{equation}
+for every such \(z\). Adding finitely many frequencies preserves
+this property, since each coefficient of a polynomial is bounded by
+its uniform norm. We will verify the interpolation statements at the
+end of the proof.
+
+\subsection{The growth assertion}
+For a positive integer \(m\) and a number \(\gamma>0\), let
+\(\rate(E,m,\gamma)\) denote the bound
+\begin{equation}\label{eq:rate}
+   \norm{e^{iu}}_E\le e^{\gamma m}
+   \quad\text{for all real }u\colon\Z\to\R
+   \text{ with }\norm{u}_{\Z}\le m .
+\end{equation}
+The full test norm on the input is convenient for building examples.
+Every real \(B_E\) input extends with the same bound by Hahn--Banach
+and taking the real part coordinatewise. Conjugation of the sequence
+preserves the norm by conjugating the coefficients and reflecting the
+variable.
+
+\begin{theorem}\label{th:growth}
+If \(E\) is non-Sidon, there exists \(\gamma>0\) such that
+\(\rate(E,m,\gamma)\) fails for all sufficiently large integers \(m\).
+\end{theorem}
+
+In fact we use one numerical \(\gamma\). Section~\ref{sec:operate}
+proves the necessary operating-function reduction directly.
+Sections~\ref{sec:dense}--\ref{sec:bias} turn a bound at a large
+integer \(m\) into an entropy estimate on a finite part of \(E\).
+Sections~\ref{sec:cube}--\ref{sec:amp} give the central covering argument.
+The gain is that one can discard a single frequency from each
+representation and handle all the residual frequencies with a common
+short list. Section~\ref{sec:rows} uses this to build rows around
+dissociated centers. Sections~\ref{sec:trans} and~\ref{sec:end} complete
+the contradiction, using a second integer chosen \emph{before} \(m\).
+
+\section{Operating functions and phase multipliers}\label{sec:operate}
+We use the weaker condition
+\begin{equation}\label{eq:weak}
+   F\circ u\in B_E\qquad(u\in A_E\ \text{real}),
+\end{equation}
+where \(F\) is defined on all of \(\R\). For a function given only
+near zero, choose any total extension. On a given \(u\in A_E\), replace
+the finitely many coordinates outside a smaller interval by zero.
+Finite changes of input and output are possible by trigonometric
+polynomials. Thus the local hypothesis of Theorem~\ref{th:main}
+implies \eqref{eq:weak}. Here and below we use the Riemann--Lebesgue
+lemma, which follows by approximating an integrable function in
+\(L^1\) by trigonometric polynomials.
+
+\begin{lemma}\label{lem:local}
+Suppose \eqref{eq:weak} holds. There are a finite set \(W\), a radius
+\(\rho>0\) and \(M>0\) such that
+\begin{equation}\label{eq:local}
+  \norm{F\circ v}_{E\setminus W}\le M
+   \qquad (v\colon\Z\to\R,\ \norm{v}_{\Z}\le\rho).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put \(D_N=\sum_{|k|\le N}\chi_k\) and
+\(K_N=D_N\overline{D_{2N}}/(2N+1)\). Its Fourier coefficients are
+real, equal to one on \([-N,N]\), and zero outside \([-3N,3N]\).
+Cauchy--Schwarz gives \(\norm{K_N}_1\le 2\).
+If \(\norm{v}_{\Z}\le\rho\), convolving a representing measure with
+\(K_N\) gives a polynomial with coefficients \(v(n)\ha K_N(n)\)
+and \(L^1\) norm at most \(2\rho\).
+
+Suppose the lemma fails. Inductively let \(W_i\) be the union of the
+earlier finite Fourier supports and earlier test sets \(T_j\), starting with \(W_0=\varnothing\).
+Choose \(\rho_i=2^{-i}/(2+|W_i|)\) and a real \(v_i\) of full test norm
+at most \(\rho_i\) for which a test on a finite
+\(T_i\subseteq E\setminus W_i\) violates the bound \(i+1\).
+Use the preceding polynomial with \(N\) large enough for \(T_i\),
+and erase the coefficients on \(W_i\). Each erased coefficient
+costs at most \(\rho_i\), since \(|\ha K_N|\le1\). This gives \(f_i\)
+with real Fourier coefficients, support disjoint from \(W_i\),
+\(\ha f_i=v_i\) on \(T_i\), and \(\norm{f_i}_1\le2^{-i}\).
+The sum \(f=\sum_i f_i\) converges in \(L^1\) and retains all the tests
+on \(T_i\). Hence \(F\circ\ha f\) has unbounded test norm on \(E\),
+contradicting \eqref{eq:weak}.
+\end{proof}
+
+\begin{lemma}\label{lem:slow}
+If \(E\) is non-Sidon and a function satisfying \eqref{eq:weak}
+fails to be analytic at zero, some non-Sidon \(E'\subseteq E\)
+satisfies \(\rate(E',m,\gamma)\) for arbitrarily large integers \(m\)
+for every \(\gamma>0\).
+\end{lemma}
+\begin{proof}
+Take \(E'=E\setminus W\) from Lemma~\ref{lem:local}. It remains
+non-Sidon. First \(F\) is continuous on \((-\rho,\rho)\).
+Otherwise, at some \(s\) in this interval there are \(t\) arbitrarily
+close to \(s\) with \(|F(t)-F(s)|\ge\ep>0\). For any finite
+\(U\subseteq E'\) choose such a \(t\) with
+\(|s|+|t-s||U|\le\rho\). Both the constant \(s\) and
+\(s+(t-s)\1_U\) satisfy the input bound in \eqref{eq:local}.
+Subtracting outputs gives \(\norm{\1_U}_{E'}\le2M/\ep\)
+uniformly in \(U\). Applying these tests to the positive and negative
+parts of the real and imaginary coordinates of the coefficients
+gives \eqref{eq:sid}, a contradiction.
+
+Choose \(a_0>0\) with \(a_0 e<\rho\) and put
+\(g(t)=F(a_0\sin(2\pi t))\). This is continuous. Its Fourier coefficients
+cannot obey \(|\ha g(k)|\le C e^{-c|k|}\) for any \(C,c>0\).
+Such a bound gives a holomorphic Fourier series on a strip about the
+real axis. By uniqueness the series agrees with \(g\) there on the
+real line. Inverting the sine chart near zero gives analyticity of \(F\).
+
+For \(k\ne0\) and a real \(u\) with \(\norm{u}_{\Z}\le |k|\),
+the full test norm of \(a_0\sin(2\pi t+u/k)\) is at most \(a_0 e\),
+by the exponential series and submultiplicativity. Integrating the
+output of \eqref{eq:local} against \(\chi_{-k}(t)\), one finite test
+at a time, gives
+\[
+  \norm{\ha g(k)e^{iu}}_{E'}\le M.
+\]
+Indeed a shift of \(t\) by \(u(n)/(2\pi k)\) contributes \(e^{iu(n)}\)
+at the \(k\)-th Fourier coefficient. For every \(\gamma>0\) there
+are arbitrarily large \(|k|\) with \(|\ha g(k)|>M e^{-\gamma|k|}\).
+Take \(m=|k|\).
+\end{proof}
+
+
+\section{Choosing a finite set}\label{sec:dense}
+A set of integers is \emph{dissociated} if distinct finite subsets have
+distinct sums. We use the proportional dissociation criterion of Pisier
+in the following direction~\cite[Theorem 2]{Pisier}, also recorded in~\cite[Theorem 8]{Bourgain}. If every finite
+subset of \(E\setminus\{0\}\) contains a dissociated subset of a fixed
+positive proportion of its size, then \(E\) is Sidon. Appendix~\ref{sec:pisier} proves this implication directly.
+For the random Fourier series characterization see Rider~\cite{Rider}.
+The Lean proof uses Mark Lewko's formalization~\cite{Lewko} of the
+partition and finite union estimates, specialized to the circle.
+We also use his counting argument below.
+
+For finite \(P\) write
+\[
+  \Sigma P=\Big\{\sum_{n\in U} n:U\subseteq P\Big\},\qquad
+  d(P)=\log|\Sigma P|,\quad J(P)=
+  \max\{|Q|:Q\subseteq P\text{ dissociated}\}.
+\]
+All logarithms are natural. For \(a,b>0\) with \(e^{-b}\le a^2\),
+\begin{equation}\label{eq:compress}
+ d(P)\le 2a|P|+bJ(P).
+\end{equation}
+Indeed, represent any subset sum as \(\sum_{n\in P}c_n n\)
+with nonnegative integer coefficients of total at most \(|P|\).
+Choose such a representation of minimal support. Two distinct
+equal-sum subsets of the support would, after cancellation, give
+disjoint such subsets. Subtract the smallest multiplicity on the
+larger side from each of its entries and add it to each entry of the
+other side. This preserves the sum, does not increase total multiplicity,
+and shrinks the support. Thus each chosen support is dissociated.
+Give \(c\) weight \(e^{-a\sum c_n-b|\supp c|}\).
+The weight of each chosen representation is at least
+\(e^{-a|P|-bJ(P)}\). Summing over all nonnegative vectors gives at most
+\[
+ \left(1+\frac{e^{-b}}{e^a-1}\right)^{|P|}\le e^{a|P|},
+\]
+which proves \eqref{eq:compress}. This is the compression argument
+from~\cite{Lewko}.
+
+For \(R\ge1\) set \(s(R)=2\log(4R)\).
+With \(a=1/(4R)\) and \(b=s(R)\), \eqref{eq:compress} gives
+\begin{equation}\label{eq:prop}
+ |U|\le R d(U)\quad\Longrightarrow\quad
+ |U|\le 2R s(R) J(U).
+\end{equation}
+
+\begin{lemma}\label{lem:min}
+For any non-Sidon \(E\) and any \(R\ge2\) there is a nonempty
+finite \(P\subseteq E\setminus\{0\}\) such that, writing \(N=|P|\)
+and \(d=d(P)\),
+\begin{equation}\label{eq:dense}
+  R d\le N\le 2R d,\qquad
+  U\subseteq P,\quad N\le B|U|,\quad B\ge1
+  \quad\Longrightarrow\quad d\le 4B s(2R) J(U).
+\end{equation}
+\end{lemma}
+\begin{proof}
+By \eqref{eq:prop} and proportional dissociation, some finite subset
+of \(E\setminus\{0\}\) satisfies \(|P|>Rd(P)\).
+Choose an inclusion-minimal one. Deleting any one element gives
+\(N\le Rd+1\le 2Rd\) since \(d\ge\log2>1/2\).
+Every \(U\subseteq P\) satisfies \(|U|\le2R d(U)\).
+Apply \eqref{eq:prop} at \(2R\), then use \(Rd\le B|U|\).
+\end{proof}
+
+We will also use a probability density that detects every element
+of \(P\) at once. Set
+\begin{equation}\label{eq:kernel}
+ h_P(y)=\frac{1}{|\Sigma P|}
+      \abs{\sum_{s\in\Sigma P}\chi_s(y)}^2.
+\end{equation}
+It is bounded by \(e^d\), has mass one by orthogonality and satisfies
+\(\ha h_P(n)\ge1/2\) on \(P\). For \(n\in P\), the two sets
+\(\Sigma(P\setminus\{n\})\) and its translate by \(n\)
+cover \(\Sigma P\). Every element of the first gives a pair counted
+in the coefficient at \(n\).
+
+\section{Small phase growth forces low entropy}\label{sec:bias}
+We now fix
+\begin{equation}\label{eq:numbers}
+ \eta=10^{-12},\qquad \gamma=\eta^2/10^4,\qquad
+ a=1-\eta^2/4,\qquad b=\eta+\eta^2/4.
+\end{equation}
+The small numerical value of \(\eta\) lets us make all the estimates
+with rational inequalities. Only \(0<b<a<1\), a strictly contracting
+binomial estimate, and a small inverse correction will matter.
+
+\subsection{Quadratic modulation}
+Put \(p(t)=1+i\eta t-\eta^2t^2/2\).
+If \(w\) is real and \(\norm{w}_{\Z}\le1\), then
+\[
+ p(w)=e^{i\eta w}(1-r),\qquad
+ r=(e^{i\eta w}-p(w))e^{-i\eta w},\qquad
+ \norm{r}_{\Z}\le3\eta^3 .
+\]
+This follows from the power series, since the tail from degree three
+is bounded by \(\eta^3\) and \(e^\eta<3\). The geometric series gives
+\(\norm{(1-r)^{-1}}_{\Z}\le(1-3\eta^3)^{-1}\le e^\gamma\).
+In particular, under \(\rate(E,m,\gamma)\), for every product of \(m\)
+such factors,
+\begin{equation}\label{eq:inverse}
+ v=\prod_{\ell=1}^m p(w_\ell)
+ \quad\Longrightarrow\quad
+ \norm{v^{-1}}_E\le e^{2\gamma m}.
+\end{equation}
+Indeed, apply \eqref{eq:rate} to \(-\eta\sum_\ell w_\ell\) and multiply
+by the inverse corrections. An advantage of \(p\) is its exact finite
+expansion
+\begin{equation}\label{eq:digits}
+ p(\cos(2\pi t))=\sum_{k=-2}^2 c_k\chi_k(t),
+ \qquad c_0=a,\quad c_{\pm1}=i\eta/2,\quad c_{\pm2}=-\eta^2/8 .
+\end{equation}
+Here \(b=\sum_{k\ne0}|c_k|\), and every \(|c_k|\le a\).
+
+\subsection{A variational inequality}
+Let \(P\) be any finite nonempty subset of \(E\setminus\{0\}\).
+For nonnegative \(w=(w_n)_{n\in P}\) put
+\[
+ M(w)=\log\int_{\T}\exp\left(\sum_{n\in P} w_n C_n(y)\right)dy,
+ \qquad L_j=\bin{m}{j},\quad u_j=a^{m-j}b^j .
+\]
+Define \(\Phi_m(w)=\sum_{j=0}^m L_j M(u_jw)\) and
+\(\beta=1/(8e^{2\gamma m})\).
+
+\begin{prop}\label{prop:var}
+If \(\rate(E,m,\gamma)\) holds, then for every \(w\ge0\),
+\begin{equation}\label{eq:var}
+ 2\beta\sum_{n\in P}w_n\le d(P)+\log 2+\Phi_m(w).
+\end{equation}
+\end{prop}
+\begin{proof}
+On \(\T^2\) lift the characters to
+\(\Gamma_n(y,r)=\chi_n(y)\chi_1(r)\).
+For \(g=\sum z_n\Gamma_n\) put \(I_g(t)=\int_{\T^2}e^{t\re g}\).
+A step with parameter \(x\in\T^2\) replaces \(z_n\) by
+\(z_n p(\re\Gamma_n(x))\). The sequence \(n\mapsto\re\Gamma_n(x)\)
+has full test norm at most one by the point mass test and conjugation.
+By \eqref{eq:digits}, the new polynomial has the form
+\[
+ g_x(z)=a g(z)+\sum_{0<|k|\le2}|c_k| g(z+kx+o_k),
+\]
+where the second coordinate of \(o_k\) contributes the phase
+\(c_k/|c_k|\), and its first coordinate is zero. Jensen's inequality
+with weights \(|c_k|/b\), keeping the central term in every summand,
+gives
+\begin{equation}\label{eq:one}
+ \int_{\T^2} I_{g_x}(t)\,dx\le I_g(at) I_g(bt).
+\end{equation}
+For fixed \(z\), the point \(z+kx+o_k\) has Haar distribution when
+\(k\ne0\), which factors the integral on the right.
+
+After taking a logarithm and using concavity, the mean of
+\(\log I_{g_x}(t)\) is at most \(\log I_g(at)+\log I_g(bt)\).
+If there are \(l\) steps left, use as potential
+\[
+  \sum_{j=0}^l \bin{l}{j}\log I_g(a^{l-j}b^j).
+\]
+Pascal's identity and \eqref{eq:one} show that some choice of \(x\)
+gives a potential with \(l-1\) steps left at most the current value.
+Start at \(g=\sum w_n\Gamma_n\). For \(t\ge0\), \(\log I_g(t)\le M(tw)\).
+Indeed, at each fixed second coordinate expand the exponential in
+powers, writing real parts as half a character plus half its conjugate
+with phases. Integration in the first variable kills terms of
+nonzero total frequency. Taking absolute values of the remaining terms
+gives the integral at second coordinate zero. All series converge
+absolutely and uniformly. Thus the final polynomial
+\(G=\sum w_n v(n)\Gamma_n\) satisfies
+\begin{equation}\label{eq:up}
+ \log I_G(1)\le\Phi_m(w).
+\end{equation}
+
+To bound this integral from below, form
+\(T(y)=\sum_{n\in P} w_n v(n)\ha h_P(n)\chi_n(y)\).
+Applying \eqref{eq:inverse} to its coefficients and evaluating at zero
+gives \(\sum_n w_n/2\le e^{2\gamma m}\norm{T}_\infty\).
+Choose \(y\) attaining that maximum and \(r\) aligning
+\(\chi_1(r)T(y)\) with the positive real axis. The average of
+\(G((y,r)+z)\) under the probability density
+\(h_P(z_1)(1+C_1(z_2))\) is \(\norm{T}_\infty/2\), by orthogonality
+and the evenness of \(h_P\). The density is at most \(2e^{d(P)}\).
+Jensen's inequality gives
+\[
+  2\beta\sum_n w_n\le \norm{T}_\infty/2
+       \le d(P)+\log2+\log I_G(1).
+\]
+Together with \eqref{eq:up} this proves the proposition.
+\end{proof}
+
+\subsection{Selecting one scale}
+Write \(D(\mu)=\int\mu\log\mu\) for the relative entropy of a probability
+density with respect to Haar measure. Put
+\begin{equation}\label{eq:window}
+   L=10^9(m+1),\qquad K_m=10^{22}(m+1)^2e^{-\gamma m}.
+\end{equation}
+
+\begin{lemma}\label{lem:bias}
+Under the hypotheses of Proposition~\ref{prop:var} there exist
+\(F\subseteq P\), a positive continuous probability density \(\mu\)
+and \(0<q\le1/100\) such that, with \(\delta=q^4\) and \(d=d(P)\),
+\begin{align}
+  &|P|\le(m+1)|F|,\qquad e^{-L}\le\delta,\qquad
+      \int C_n\mu\ge\delta\quad(n\in F),\label{eq:bias}\\
+  &D(\mu)\le d K_m q^7 .\label{eq:cheap}
+\end{align}
+\end{lemma}
+\begin{proof}
+Maximize \(\beta\sum w_n-\Phi_m(w)\) over the nonnegative orthant.
+It tends to minus infinity at infinity by \eqref{eq:var}. At a maximizer
+let \(\mu_j\) be the density proportional to
+\(\exp(u_j\sum w_n C_n)\), and let \(r_j(n)=\int C_n\mu_j\).
+Differentiation under the integral and the one-sided optimality
+condition give
+\[
+   \sum_j L_j u_j r_j(n)\ge\beta
+   \quad(n\in P),
+\]
+with equality on the positive coordinates of \(w\). Multiplying by
+\(w_n\) and summing gives
+\[
+ \sum_j L_j D(\mu_j)=\beta\sum_n w_n-\Phi_m(w)\le d+\log2\le3d .
+\]
+Each entropy is nonnegative by convexity. For each \(n\) some \(j\)
+has \(r_j(n)\ge\beta/((m+1)L_j u_j)\). Choose one \(j\) working for
+at least \(|P|/(m+1)\) frequencies, take these as \(F\), and set
+\[
+  \mu=\mu_j,\qquad
+  \delta=\frac{\beta}{10^8(m+1)L_j u_j},\qquad q=\delta^{1/4}.
+\]
+As \(F\ne\varnothing\) and \(r_j(n)\le1\), \(q\le1/100\).
+Also \(L_j u_j\le 2^m\) gives \(\delta\ge e^{-L}\).
+
+For the gain in \eqref{eq:cheap} put \(U=a\), \(V=\eta^2/16\).
+Direct substitution in \eqref{eq:numbers} gives
+\[
+ a^7\le U^3,\qquad b^7\le V^3,\qquad U+V\le 1-6\gamma\le e^{-6\gamma}.
+\]
+It follows from the binomial theorem that
+\begin{equation}\label{eq:contract}
+ L_j^3 u_j^7\le(L_j U^{m-j}V^j)^3\le e^{-18\gamma m}.
+\end{equation}
+Inserting the displayed value of \(\delta\), we have
+\[
+ (L_jK_m)^4\delta^7
+ =\frac{10^{88}(m+1)e^{-18\gamma m}}{(8\cdot10^8)^7 L_j^3u_j^7}
+ \ge 3^4 .
+\]
+Hence \(D(\mu)\le 3d/L_j\le d K_m\delta^{7/4}\).
+\end{proof}
+
+The exponent \(7/4\) in this estimate is important. A construction
+using \(D(\mu)/\delta^2\) frequencies alone would lose an uncontrolled
+power of \(\delta^{-1}\). The next two sections save precisely a
+factor \(q=\delta^{1/4}\) in the number of frequencies that have to
+be handled together.
+
+
+\section{Keeping one short list of frequencies}\label{sec:cube}
+Throughout this section, \(F\) is a finite nonempty set of nonzero
+integers, \(\mu\) is a positive continuous probability density with
+\(\int C_n\mu\ge\delta\) on \(F\), and \(\delta=q^4\) for
+\(0<q\le1/100\). For any positive continuous weight \(w\) write
+\[
+  [w]_n=\frac{\int w C_n}{\int w}.
+\]
+
+\subsection{Multiplicative approximation}
+Starting with \(w=1\), whenever \([w]_n<\delta/2\) for an \(n\in F\),
+multiply \(w\) by \(1+(\delta/8)C_n\). This is a version of approximation
+by generalized Riesz products~\cite{Lee}. The quantity
+\[
+  \int\mu\log w-\log\int w
+\]
+is initially zero and at most \(D(\mu)\), by Jensen's inequality
+applied to \(w/\mu\) under \(\mu\). With \(t=\delta/8\), each update
+increases it by at least
+\[
+ t\delta-2t^2-t\delta/2=\delta^2/32 .
+\]
+Indeed \(\log(1+t C_n)\ge t C_n-2t^2\), while the logarithm of the
+mass increases by at most \(t[w]_n\).
+Thus the procedure terminates with a list \(a_1,\ldots,a_M\)
+allowing repetitions, where
+\begin{equation}\label{eq:train}
+ M\delta^2\le32D(\mu),\qquad
+ w=\prod_{i=1}^{M}(1+(\delta/8) C_{a_i}),\qquad
+ [w]_n\ge\delta/2\quad(n\in F).
+\end{equation}
+The list is nonempty since \(0\notin F\).
+
+\subsection{An increasing event}
+For \(R\subseteq\{1,\ldots,M\}\) put
+\[
+  W_R=\prod_{i\in R}(1+C_{a_i}/4),\qquad c_R(n)=[W_R]_n .
+\]
+For \(S\) random with independent inclusion probability \(p\),
+write \(\Prob_p,\E_p\) for its probability and expectation.
+For fixed \(n\in F\) consider the increasing event
+\begin{equation}\label{eq:event}
+  \cA_n=\{S:\text{some } R\subseteq S\text{ has }c_R(n)\ge\delta/4\}.
+\end{equation}
+The use of a witness \(R\) makes the event increasing directly.
+
+\begin{lemma}\label{lem:hit}
+For every \(n\in F\), \(\Prob_\delta(\cA_n)\ge\delta/4\).
+\end{lemma}
+\begin{proof}
+At \(p=\delta/2\) one has \(w=\E_p W_S\). Tilt the product law by
+the positive weight \(\int W_S\), normalizing to mass one. Its mean
+of \(c_S(n)\) is \([w]_n\ge\delta/2\). Since \(c_S(n)\le1\) and it
+is less than \(\delta/4\) off \(\cA_n\), the tilted probability of
+\(\cA_n\) is at least \(\delta/4\).
+
+Given all the other coordinates, the odds of including one coordinate
+under the tilted law are at most \(5p/(4(1-p))\), since the extra factor
+is at most \(5/4\). This is at most \(\delta/(1-\delta)\).
+The inclusion probability conditional on any earlier coordinates is
+therefore at most \(\delta\), by averaging. Exposing in order using
+the same independent uniform random numbers couples the tilted subset
+inside an independent \(\delta\)-subset. Use monotonicity of \(\cA_n\).
+\end{proof}
+
+\subsection{Forcing at most one coordinate}
+\begin{lemma}\label{lem:boost}
+For an increasing event \(\cA\) with \(\Prob_\delta(\cA)\ge\delta/4\),
+either \(\Prob_q(\cA)>1/10\) or some index \(i\) satisfies
+\(\Prob_q(S\cup\{i\}\in\cA)>1/10\).
+\end{lemma}
+\begin{proof}
+Let \(f=\1_{\cA}\), \(u(p)=\E_p f\) and
+\[
+ \Delta_i f(S)=f(S\cup\{i\})-f(S\setminus\{i\}),\qquad
+ I_i(p)=\E_p\Delta_i f .
+\]
+Differentiating the finite product expectation gives \(u'=\sum_i I_i\).
+For any real \(f\) on the cube we have the second-order variance bound
+\begin{equation}\label{eq:cube}
+ 2\Var_p f\le p(1-p)\sum_i
+    \big(\E_p[(\Delta_i f)^2]+(\E_p\Delta_i f)^2\big).
+\end{equation}
+To see this, expand \(f\) in the orthonormal products of
+\((\1_{\{i\in S\}}-p)/\sqrt{p(1-p)}\), with \(0<p<1\).
+The first sum with factor \(p(1-p)\) counts the squared coefficient
+of a product of degree \(l\) exactly \(l\) times. The second includes
+each degree-one square once more. This counts every nonconstant
+square at least twice.
+
+If both conclusions fail, monotonicity gives \(u(p)\le1/10\) and
+\(I_i(p)\le1/10\) for \(\delta\le p\le q\).
+The differences are zero or one, so \eqref{eq:cube} gives
+\[
+ 2u(1-u)\le (11/10)p(1-p)u',\qquad 3u\le2pu'.
+\]
+Thus \(u(p)^2/p^3\) is nondecreasing. This is impossible, since
+\[
+ \delta^3=q^{12}<q^{11}/16=(\delta/4)^2q^3
+        \le u(\delta)^2q^3
+\]
+would imply \(u(q)^2>1\).
+\end{proof}
+
+\begin{prop}\label{prop:residual}
+There exist \(T\subseteq\{1,\ldots,M\}\), \(U\subseteq F\) with
+\[
+ r=|T|\le20qM,\qquad |U|\ge |F|/20,
+\]
+such that for each \(n\in U\) there are
+\(b\in\mathcal B=\{0,\pm a_1,\ldots,\pm a_M\}\) and \(R\subseteq T\)
+satisfying
+\begin{equation}\label{eq:res}
+ c_R(n-b)\ge\delta/8 .
+\end{equation}
+\end{prop}
+\begin{proof}
+For each \(n\in F\), a \(q\)-sample succeeds with probability
+at least \(1/10\) if it is allowed one additional index, by the
+preceding lemmas. The expected number of successes is at least
+\(|F|/10\). Discarding samples of size \(>20qM\) loses at most
+\(|F|/20\) in that expectation by Markov's inequality. Fix a remaining
+sample \(T\) with at least \(|F|/20\) successes and call these \(U\).
+
+For a witness already in \(T\), use \(b=0\). Otherwise the witness
+is \(R\cup\{i\}\) with \(R\subseteq T\) and \(i\notin R\).
+Expanding the extra factor gives
+\[
+ c_{R\cup\{i\}}(n)
+ =\frac{c_R(n)+\tfrac18(c_R(n+a_i)+c_R(n-a_i))}
+        {1+\tfrac14 c_R(a_i)} .
+\]
+The denominator is at least \(3/4\). If all three entries of the
+numerator before weighting were below \(\delta/8\), the ratio
+would be below \(\delta/4\). This proves \eqref{eq:res}.
+\end{proof}
+
+\section{One bounded density for all differences}\label{sec:amp}
+Keep \(T\) and call an integer \(t\) a residual if
+\(c_R(t)\ge\delta/8\) for some \(R\subseteq T\). Different residuals
+may use different witnesses. We need the following uniform assertion.
+\begin{prop}\label{prop:amp}
+If \(L\ge20000\) and \(e^{-L}\le\delta\le1\), there exists a continuous
+probability density \(\nu\) with
+\begin{equation}\label{eq:nu}
+ \norm{\nu}_\infty\le e^{16rL},\qquad
+ \ha\nu(t-t')\ge\tfrac12
+ \quad\text{for all residuals }t,t'.
+\end{equation}
+The Fourier coefficients in this assertion are real.
+\end{prop}
+We prove the proposition in three steps. If \(r=0\), only \(t=0\)
+can be a residual, so \(\nu=1\) works. Assume \(r\ge1\).
+
+\subsection{Comparing all subproducts}
+Put
+\[
+ G(x)=\prod_{i\in T}(1-C_{a_i}(x)/4)^{-1}.
+\]
+We claim that \([G^2]_t\ge c_R(t)\) for every \(R\subseteq T\)
+and every integer \(t\). Clear the positive denominators.
+The difference to be shown nonnegative is
+\[
+  \iint W_R(x)G(y)^2(C_t(y)-C_t(x))\,dx\,dy.
+\]
+Set \(x=u+v,\ y=u-v\). This map is a surjective homomorphism
+of \(\T^2\) and preserves Haar measure. The difference of cosines
+becomes \(2S_t(u)S_t(v)\).
+
+Here is the positivity argument for the remaining kernel. Finite
+sums of \(f(u)f(v)\) with real continuous \(f\) and nonnegative
+coefficients are closed under products, and their uniform limits
+integrate nonnegatively against \(S_t(u)S_t(v)\). Now
+\[
+ C_j(u-v)=C_j(u)C_j(v)+S_j(u)S_j(v).
+\]
+Consequently \((1-C_j(u-v)/4)^{-1}\) is in this closed class by the
+geometric series. For \(i\in R\), pair the factor from \(W_R\)
+with one of the two reciprocal factors for \(j=a_i\), using
+\[
+ \frac{1+C_j(u+v)/4}{1-C_j(u-v)/4}
+   =1+\frac{C_j(u)C_j(v)}{2(1-C_j(u-v)/4)}.
+\]
+The paired factor and every remaining reciprocal belong to the
+same class. Their product gives the desired nonnegative integral.
+In particular \([G^2]_t\ge\delta/8\) at all residuals.
+
+\subsection{Finite Fourier support}
+A word of length at most \(B\) on \(T\) means a number
+\(\sum_{i\in T}l_i a_i\) with \(l_i\in\Z\) and \(\sum_i|l_i|\le B\).
+Take \(B=\lceil20rL\rceil\).
+Expand the geometric factors of \(G\) and retain terms of total
+degree at most \(B\), obtaining a real polynomial \(P_0\) supported
+on these words. The discarded part satisfies
+\begin{align*}
+ |G-P_0| &\le
+ \sum_{l_i\ge0,\ \sum_i l_i>B}4^{-\sum_i l_i}
+ \le 2^{-B}\prod_{i\in T}\sum_{l\ge0}2^{-l}
+ =2^{r-B}\le(\delta/100)G .
+\end{align*}
+For the last inequality use \(G\ge2^{-r}\), \(L\ge20000\) and
+\(\delta\ge e^{-L}\). Hence \(|G^2-|P_0|^2|\le(\delta/32)G^2\).
+The mass of \(|P_0|^2\) is positive and at most twice that of \(G^2\),
+so \([|P_0|^2]_t\ge\delta/32\) at every residual.
+
+Let \(P_0=\sum_z b_z\chi_z\) and let \(Q(z)=|b_z|^2/\sum_y|b_y|^2\).
+This is a finite probability law on \(\Z\). By orthogonality and the
+triangle inequality its affinity with each residual shift obeys
+\begin{equation}\label{eq:aff}
+ A_Q(t):=\sum_z\sqrt{Q(z)Q(z+t)}\ \ge\ [|P_0|^2]_t\ \ge\ \delta/32.
+\end{equation}
+The overlap \(\omega_t=\sum_z\min(Q(z),Q(z+t))\) satisfies
+\(A_Q(t)^2\le2\omega_t\), by Cauchy--Schwarz on the square roots
+of the minimum and maximum.
+
+\subsection{Amplification by convolution}
+Take \(h=\lceil e^{6L}\rceil\) and form \(Q_*=Q^{*(h+1)}\).
+For a residual \(t\) put
+\[
+ w_t(z)=\frac{\min(Q(z),Q(z+t))}{Q(z)}
+ \quad\text{if }Q(z)>0,\qquad w_t(z)=0\quad\text{otherwise}.
+\]
+It lies in \([0,1]\) and its \(Q\)-mean is \(\omega_t=\omega_{-t}\).
+For independent \(X_0,\dots,X_h\) of law \(Q\) let \(Y=\sum_l X_l\).
+For any real \(0\le f\le1\), symmetry and Cauchy--Schwarz give
+\begin{equation}\label{eq:cov}
+ \abs{\E[(w_t(X_0)-\omega_t)f(Y)]}\le\frac{1}{\sqrt{h+1}} .
+\end{equation}
+Indeed, average the centered factor over \(l\) without changing the
+expectation. Its variance is at most \(1/(h+1)\) by independence.
+A shift of \(X_0\) in the finite sum gives
+\[
+ \E[w_t(X_0)f(Y+t)]=\E[w_{-t}(X_0)f(Y)].
+\]
+Apply \eqref{eq:cov} to the two sides. Since
+\(2\omega_t\sqrt{h+1}\ge A_Q(t)^2\sqrt{h+1}\ge e^L/1024\ge16\),
+we obtain
+\[
+ \abs{\E f(Y+t)-\E f(Y)}
+ \le\frac{2}{\omega_t\sqrt{h+1}}\le\tfrac14 .
+\]
+The same \(Q_*\) works for every residual. For \(t-t'\), the bound
+is \(1/2\) by the triangle inequality. Taking the supremum over
+\(0\le f\le1\) gives total variation distance at most \(1/2\).
+Thus the overlap at each difference is at least \(1/2\), and so is
+the affinity, which dominates overlap. The probability density
+\begin{equation}\label{eq:sqrt}
+ \nu(x)=\abs{\sum_z\sqrt{Q_*(z)}\chi_z(x)}^2
+\end{equation}
+has Fourier coefficients equal to these affinities.
+
+It remains to bound its height. By Cauchy--Schwarz,
+\(\norm{\nu}_\infty\le|\supp Q_*|\).
+All frequencies in this support are words of length at most
+\(D_0=(h+1)B\). For \(\tau=e^{-10L}\) we have
+\(\tau D_0\le63rL e^{-4L}\le r\).
+Counting coefficient vectors by exponential weights gives
+\[
+ |\supp Q_*|\le e^{\tau D_0}
+       \left(\sum_{l\in\Z}e^{-\tau|l|}\right)^r
+ \le e^r(1+2/\tau)^r\le e^{16rL}.
+\]
+This completes Proposition~\ref{prop:amp}. In particular the
+logarithmic cost of the density is linear in \(r\), with no extra
+factor involving \(\log r\).
+
+
+\section{Rows with dissociated centers}\label{sec:rows}
+We record the consequences of the covering argument in the form
+needed for the translate estimate. Use \(L,K_m\) from
+\eqref{eq:window}. Define
+\[
+  \epsilon_m=10^{48}(m+1)^5 e^{-\gamma m},
+  \qquad \epsilon_m\longrightarrow 0.
+\]
+
+\begin{prop}\label{prop:rows}
+Let \(E\) be non-Sidon, \(m\ge2\), and assume \(\rate(E,m,\gamma)\)
+at the fixed \(\gamma\) of \eqref{eq:numbers}. There are \(J\ge1\)
+dissociated integers \(a_1',\ldots,a_J'\), sets \(B_i\) of \(m\)
+distinct integers each, a continuous probability density \(\nu\),
+and a number \(H\) such that
+\begin{align}
+ &a_i'+B_i\subseteq E,\qquad
+   \ha\nu(b)\ge\tfrac12 \quad(b\in B_i,\ 1\le i\le J),\label{eq:row}\\
+ &\norm{\nu}_\infty\le e^H,\qquad 1/4\le H\le\epsilon_m J .
+ \label{eq:height}
+\end{align}
+\end{prop}
+\begin{proof}
+Choose \(R=e^{10L}\) and take \(P\) from Lemma~\ref{lem:min},
+writing \(d=d(P)\), \(N=|P|\). Use Lemma~\ref{lem:bias} on \(P\),
+then \eqref{eq:train} and Proposition~\ref{prop:residual} on \(F\).
+The resulting list length \(M\), sample size \(r\) and subset \(U\)
+satisfy
+\begin{equation}\label{eq:cost}
+ q M\le32dK_m,\qquad r\le640dK_m,\qquad
+ |U|\ge \frac{N}{20(m+1)} .
+\end{equation}
+The first inequality uses \(\delta^2=q^8\) in \eqref{eq:train}.
+For \(b\in\mathcal B\) let \(U_b\) consist of all \(n\in U\) for which
+\(n-b\) is a residual. These sets cover \(U\) and may overlap.
+By Proposition~\ref{prop:amp} there is one density \(\nu\) with
+\(H=16rL\) such that \(\norm{\nu}_\infty\le e^H\) and
+\(\ha\nu(n-n')\ge1/2\) whenever \(n,n'\in U_b\) for any \(b\).
+
+Keep just the \(U_b\) with at least \(m\) elements, and let \(V\)
+be their union. Since \(q\ge q^4\ge e^{-L}\), \(K_m\le e^{3L}\)
+and \(d\ge1/2\), we have
+\[
+  M\le32d e^{4L},\qquad
+  |\mathcal B|\le 2M+1\le66d e^{4L}.
+\]
+Thus \(40(m+1)m|\mathcal B|\le e^{10L}d\le N\), using
+\(40\cdot66(m+1)m\le e^{6L}\).
+At most \(m|\mathcal B|\) points of \(U\) are lost, leaving
+\(|V|\ge N/(40(m+1))\).
+By \eqref{eq:dense} there is a dissociated set of \(J\) centers
+in \(V\) with
+\[
+ d\le 4\cdot40(m+1)s(2R)J\le4800(m+1)LJ .
+\]
+In particular \(J>0\). For each center \(a_i'\) choose a retained
+\(U_b\) containing it, select any \(m\) distinct members, and subtract
+\(a_i'\) from them to make \(B_i\). This proves \eqref{eq:row}.
+Distinctness is needed only within each row.
+Equation~\eqref{eq:cost} and the preceding estimate for \(d\) give
+\[
+  H\le16\cdot640\cdot4800(m+1)L^2K_m J\le\epsilon_m J.
+\]
+At least one \(b\in B_i\) is nonzero because \(m\ge2\). Integrating
+\(1+C_b\) against \(\nu\) gives \(3/2\le e^H\), so \(H\ge1/4\).
+\end{proof}
+
+\section{Controlling a finite pattern of translates}\label{sec:trans}
+In this section suppose \(\rate(E,m,\gamma)\) holds for arbitrarily
+large \(m\) and \(E\) is non-Sidon. We can therefore use
+Proposition~\ref{prop:rows} with \(m\) as large and \(H/J\) as small
+as desired. To simplify notation write \(a_i\) for the centers \(a_i'\).
+Define
+\begin{equation}\label{eq:packet}
+  X_i(y)=\frac{1}{m}\sum_{b\in B_i}\chi_b(y),\qquad
+  f(y)=\sum_{i=1}^J \chi_{a_i}(y)X_i(y).
+\end{equation}
+The polynomial \(f\) has frequencies in \(E\) and
+\(f(0)=\norm{f}_\infty=J\). Repeated frequencies from different rows
+combine by adding their coefficients.
+
+\begin{prop}\label{prop:trans}
+For each fixed finite \(A\subseteq\Z\) one can choose the rows in
+\eqref{eq:packet} and \(x\in\T\) so that
+\begin{equation}\label{eq:trans}
+    \sup_{y\in\T}\sum_{\alpha\in A}|f(y+\alpha x)|\le 2J .
+\end{equation}
+\end{prop}
+The construction is related to the translate argument for tensor
+algebras in~\cite{Bourgain,RP}. Here the columns in different rows
+can be completely dependent. The common density in \eqref{eq:row}
+will permit a bound uniform in two auxiliary variables.
+
+\subsection{The Gram estimates}
+For arbitrary \(d_\alpha\in\T\), define
+\[
+  Z_0(x,u,v)=\sum_{i=1}^J\chi_{a_i}(x)X_i(u)\overline{X_i(v)}.
+\]
+Align the \(f(y+d_\alpha)\) by unit scalars depending on \(\alpha\)
+and \(y\). Apply Cauchy--Schwarz in the row index \(i\), after
+factoring out \(\chi_{a_i}(y)\), and expand the square. The diagonal
+terms and the moduli of the other terms give
+\begin{align}
+ \left(\sum_{\alpha\in A}|f(y+d_\alpha)|\right)^2
+ &\le J\left(\sum_i\sum_{\alpha\in A}|X_i(y+d_\alpha)|^2
+       +\sum_{\alpha\ne\beta}\sup_{u,v}|Z_0(d_\alpha-d_\beta,u,v)|\right).
+ \label{eq:gram}
+\end{align}
+Here the off-diagonal sums run over ordered pairs in \(A\).
+For a fixed \(i\) the unit vectors
+\(m^{-1/2}(\chi_b(d_\alpha))_{b\in B_i}\)
+have Gram entries \(X_i(d_\alpha-d_\beta)\), up to a choice of conjugation.
+The quadratic form of this Gram matrix on a unit vector is at most
+\(1+\sum_{\alpha\ne\beta}|X_i(d_\alpha-d_\beta)|\), by bounding each
+off-diagonal coefficient in modulus. The same operator bound for the
+sum of the rank-one projections, applied to the vector of phases at
+\(-y\), gives
+\begin{equation}\label{eq:diag}
+  \sum_{\alpha\in A}|X_i(y+d_\alpha)|^2
+    \le 1+\sum_{\alpha\ne\beta}|X_i(d_\alpha-d_\beta)|.
+\end{equation}
+Orthogonality within the row yields \(\int |X_i|\le1/\sqrt m\).
+
+\subsection{A uniform bound for the cross terms}
+Define
+\[
+ Y_i(u)=\frac1m\sum_{b\in B_i}\frac{\chi_b(u)}{\ha\nu(b)},\qquad
+ Z(x,u,v)=\sum_{i=1}^J\chi_{a_i}(x)Y_i(u)\overline{Y_i(v)} .
+\]
+Then \(\norm{Y_i}_\infty\le2\) and \(X_i=Y_i*\nu\). In particular
+\(Z_0\) is the convolution of \(Z\) in its last two variables with
+\(\nu\otimes\nu\). For any \(\theta>0\), Jensen and \eqref{eq:height}
+give, uniformly in \(u,v\),
+\begin{equation}\label{eq:cross}
+ |Z_0(x,u,v)|\le E_\theta(x):=
+ \frac{2H+\log\iint \exp(\theta |Z(x,s,t)|)\,ds\,dt}{\theta}.
+\end{equation}
+
+For fixed \(s,t\), the coefficients \(z_i=Y_i(s)\overline{Y_i(t)}\)
+are bounded by \(4\). For \(0<\theta\le1/16\) we claim
+\begin{equation}\label{eq:gauss}
+   \int \exp\left(\theta\abs{\sum_i z_i\chi_{a_i}(x)}\right)dx
+          \le4\exp(128\theta^2 J).
+\end{equation}
+For \(|u|\le8\theta\le1/2\) one has
+\(e^u\le(1+u)e^{128\theta^2}\) by
+\(\log(1+u)\ge u-2u^2\).
+Use \(u_i=2\theta\re(\zeta z_i\chi_{a_i}(x))\) for any unit \(\zeta\).
+The integral of \(\prod_i(1+u_i)\) is one since dissociation excludes
+all nonempty signed sums equal to zero. This proves an exponential
+bound for \(2\theta\) times each rotated real part.
+One of \(\zeta=1,-1,i,-i\) gives a real part at least half the modulus,
+so summing the four bounds gives \eqref{eq:gauss}.
+By Fubini and concavity of \(\log\), when \(H\le\theta^2J\),
+\begin{equation}\label{eq:mean}
+ \int E_\theta(x)\,dx
+   \le \frac{2H+\log4+128\theta^2 J}{\theta}
+   \le 150\theta J .
+\end{equation}
+The constant term is absorbed using \(H\ge1/4\).
+
+\begin{proof}[Proof of Proposition~\ref{prop:trans}]
+Take \(K=|A|+1\), \(\theta=1/(200K^2)\).
+Choose \(m>\max(1,K^4)\) with \(\rate(E,m,\gamma)\) and
+\(\epsilon_m\le\theta^2\). The rows from Proposition~\ref{prop:rows}
+satisfy \(H\le\theta^2J\). Put \(d_\alpha=\alpha x\).
+For \(\alpha\ne\beta\) the difference \((\alpha-\beta)x\) is Haar
+distributed when \(x\) is uniform. By \eqref{eq:diag}--\eqref{eq:mean},
+the sum over ordered unequal pairs of
+\[
+   \sum_i |X_i((\alpha-\beta)x)|+E_\theta((\alpha-\beta)x)
+\]
+has mean at most
+\(|A|^2J(m^{-1/2}+150\theta)\le2J\).
+For some \(x\) this sum is therefore at most \(2J\).
+By \eqref{eq:gram} and \eqref{eq:diag}, the squared sum of the
+absolute translates is then at most \(3J^2\) for every \(y\).
+\end{proof}
+
+\section{Contradiction and interpolation}\label{sec:end}
+\begin{proof}[Proof of Theorem~\ref{th:growth}]
+Suppose \(E\) is non-Sidon and \(\rate(E,m,\gamma)\) holds for
+arbitrarily large integers \(m\) at the \(\gamma\) in \eqref{eq:numbers}.
+Since \(a<1-2\gamma\le e^{-2\gamma}\), we may first choose \(k\)
+with \(\rate(E,k,\gamma)\) and
+\begin{equation}\label{eq:k}
+    2(ae^{2\gamma})^k<1 .
+\end{equation}
+Construct an integer set \(A\) of all sums \(\sum_{\ell=1}^k j_\ell d_\ell\)
+with \(j_\ell\in\{-2,-1,0,1,2\}\) and all sums distinct.
+Starting with \(\{0\}\), at each step take \(d_\ell\) greater than the
+diameter of the previous set. The five translates are then disjoint.
+
+Now apply Proposition~\ref{prop:trans} with this fixed \(A\) to obtain
+\(f,x,J\), using a sufficiently large second integer \(m\).
+Multiply the coefficient of \(f\) at \(n\) by
+\[
+   v(n)=\prod_{\ell=1}^k p(C_n(d_\ell x)).
+\]
+Each real sequence \(n\mapsto C_n(d_\ell x)\) has full test norm
+at most one. By \eqref{eq:digits} the resulting polynomial is a sum
+of translates \(f(y+\alpha x)\), indexed by \(\alpha\in A\), each
+with coefficient of modulus at most \(a^k\). Its uniform norm is
+at most \(2a^kJ\) by \eqref{eq:trans}. By \eqref{eq:inverse} at \(k\)
+the inverse multiplier costs at most \(e^{2\gamma k}\). Evaluating
+at zero gives
+\[
+    0<J=|f(0)|\le 2(ae^{2\gamma})^kJ<J,
+\]
+a contradiction. The choice of \(k\) before \(m\) allows the size
+of the translate pattern to grow arbitrarily with \(k\).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+If \(E\) fails \eqref{eq:sid}, Theorem~\ref{th:growth} applied to
+the cofinite subset given by Lemma~\ref{lem:slow} rules out every
+\(F\) nonanalytic at zero satisfying \eqref{eq:weak}. By the finite-coordinate
+modification at the start of Section~\ref{sec:operate}, this proves
+the local analyticity conclusion.
+
+Suppose now that \eqref{eq:sid} holds. For any bounded \(v\) on
+\(E\), \eqref{eq:test} holds with \(M=C\norm{v}_\infty\), whence
+\(B_E=\ell^\infty(E)\). For finitely supported \(v\) extend it to
+a full measure transform with the same bound and use the cutoff
+\(K_N\) of Lemma~\ref{lem:local} with \(N\) containing the support.
+This gives an integrable representative of norm at most
+\(2C\norm{v}_\infty\) matching \(v\) everywhere on \(E\).
+Every \(c_0(E)\) sequence is a sum of finitely supported sequences
+with summable uniform norms, by successive cutoffs at \(2^{-j}\).
+Summing the representatives in \(L^1\) proves \(A_E=c_0(E)\).
+Conversely, if \(A_E=c_0(E)\), absolute value operates and is
+nonanalytic at zero. The result just proved for non-Sidon \(E\)
+forces \eqref{eq:sid}. This also proves exclusivity for every finite
+set, including the empty set.
+
+For the measure assertion, let \(E\) be non-Sidon and let \(F\)
+operate on the real unit interval of \(B_E\). At each \(-1<c<1\)
+the function \(s\mapsto F(c+s)\), initially defined near zero,
+satisfies \eqref{eq:weak} after arbitrary extension. Indeed, for
+a real \(u\in A_E\), change the finitely many large coordinates to
+zero so that \(c+u\) takes values in the interval, apply the operating
+hypothesis in the unital algebra, then correct the finite changes.
+Hence \(F\) is analytic at \(c\). For \(c=\pm1\), use instead
+\(s\mapsto F(c(1-s^2))\). Again \(u\) may first be made small by a finite change, and \(B_E\)
+is closed under products. The resulting even function has a convergent expansion
+\(\sum_{j\ge0}b_j s^{2j}\) near zero. The series
+\(\sum_{j\ge0}b_j(1-cx)^j\) then extends \(F\) analytically across
+the endpoint \(c\), by taking \(s=\sqrt{1-cx}\) inside the interval.
+Finally if \(B_E=\ell^\infty(E)\), absolute value operates again,
+so this case forces Sidonicity. This gives both stated equivalences.
+The same absolute value function rules out global analyticity at
+zero on Sidon sets. Conversely a global operator restricts to a
+local one, giving the global disjunction as well.
+\end{proof}
+
+
+\subsection*{Relation to the exponential criterion}
+For nonempty \(E\), define
+\[
+  \sigma_E(t)=\sup\big\{\norm{e^{itv}}_E:
+       v\in B_E\text{ real},\ \norm{v}_E\le1\big\}\qquad(t\ge0).
+\]
+This is the unital form of the growth criterion discussed in
+\cite{Bourgain,RP}. It keeps the constant term of the exponential in
+\(B_E\), even when \(1\notin A_E\). Scaling the input shows that
+\(\sigma_E\) is nondecreasing. By Theorem~\ref{th:growth} on a
+non-Sidon set, \(\sigma_E(m)>e^{\gamma m}\) for all sufficiently large
+integers \(m\). Taking \(m=\lfloor t\rfloor\) gives
+\(\sigma_E(t)>e^{\gamma(t-1)}\) for all sufficiently large real \(t\).
+On a Sidon set, \eqref{eq:sid} gives \(\sigma_E(t)\le C\) at every \(t\)
+since the output is unimodular. Thus the growth distinction also
+recovers precisely the two alternatives of Theorem~\ref{th:main}.
+
+\clearpage
+\appendix
+\section{From proportional dissociation to Sidonicity}\label{sec:pisier}
+We give the direction of Pisier's theorem used in Section~\ref{sec:dense}.
+The argument follows Bourgain's selection method as presented by
+Kahane~\cite[\S4]{Kahane}. The formal proof takes a different route
+through the finite partition theorem of Mark Lewko~\cite{Lewko}.
+
+Suppose every finite subset of \(E\setminus\{0\}\) has a dissociated
+subset of relative size at least \(b>0\). We first show that for
+any finitely supported nonnegative weights on this set, a dissociated
+subset carries at least a fixed fraction \(c=c(b)>0\) of their sum.
+
+\paragraph{Separating the sizes.}
+Round positive weights down to powers of two, losing at most a factor
+of two. In each level take a dissociated subset of relative size at
+least \(b\). Group these nonempty subsets by their sizes in
+\([R^h,R^{h+1})\), \(h\ge0\), for a large absolute integer \(R\).
+In each group keep just the subset with highest individual weight.
+The discarded and retained masses together are at most \(2R\) times
+the retained mass, by the geometric series for the weights. Keep the
+heavier parity of \(h\). If the first remaining block accounts for
+at least half the remaining mass, take it alone. Otherwise discard it.
+We now have disjoint dissociated blocks \(D_j\) of sizes \(N_j\)
+with \(N_1\ge R\) and \(N_{j+1}\ge R N_j\), carrying at least
+\(b/(16R)\) of the original mass in rounded weights. It suffices to
+retain a tenth of each block with dissociated union.
+
+\paragraph{Excluding long relations.}
+For a coefficient vector let its length be its \(\ell^1\) norm.
+Fix \(j\) and sample each member of \(D_j\) independently with probability
+\(1/4\). For a fixed integer \(s\), the expected number of signed
+representations of \(s\) on the sample with length \(l\ge N_j/10\)
+is at most \(2^{-N_j/10}\). Indeed, each vector with entries
+\(0,\pm1\) survives with probability \(4^{-l}\), and the sum of
+\(2^{-l}\) over all such representations is at most one. This sum is a
+Fourier coefficient of \(\prod_{n\in D_j}(1+C_n)\), a nonnegative
+polynomial of integral one by dissociation.
+
+Allow the target \(s\) to be any sum formed on the other blocks with
+integer coefficients of length at most \(N_j^2/N_k\) on \(D_k\).
+On \(N\) letters the number of vectors of length at most \(d\) is at most
+\(2^{\min(N,\lfloor d\rfloor)}\binom{N+\lfloor d\rfloor}{N}\),
+by counting absolute values and signs. For \(d>0\) its logarithm is at
+most \(\min(N,d)\log(20\max(N/d,d/N))\), by the binomial bound
+\(\binom{u}{v}\le(eu/v)^v\) for \(v>0\) and monotonicity.
+Thus, putting \(x_k=\max(N_j/N_k,N_k/N_j)\), the logarithm of the
+number of targets is at most
+\[
+ N_j\sum_{k\ne j}\frac{\log(20x_k^2)}{x_k}
+ \le 2N_j\sum_{h\ge1} R^{-h}\log(20R^{2h})
+ < N_j(\log 2)/20
+\]
+for sufficiently large \(R\). The union bound gives failure probability
+at most \(2^{-N_j/20}\). The probability of sampling fewer than
+\(N_j/5\) elements is at most \(75/N_j\) by Chebyshev's inequality.
+Increasing \(R\) once, choose for each \(j\) a sample \(A_j\) of size
+at least \(N_j/5\) avoiding all these long representations.
+
+\paragraph{Removing one support per block.}
+For fixed \(j\), consider zero sums formed with signed coefficients on
+\(A_j\) and arbitrary integer coefficients on the other \(D_k\).
+Write \(l_k\) for the length on block \(k\) and impose
+\(N_k l_k\le N_j l_j\) for every \(k\). Maximize \(l_j\), allowing
+the zero vector. Since \(l_j\le N_j\), the other lengths are at most
+\(N_j^2/N_k\), so \(l_j<N_j/10\). Delete the maximizing support
+from \(A_j\). If the union of the remainders had a nontrivial signed
+relation, choose \(j\) maximizing its length times block size.
+Add that relation to the maximizer for \(j\). On this block the
+supports are disjoint, so the lengths add and the coefficients remain
+signed. On every other block subadditivity preserves the imposed
+bounds. This contradicts maximality and proves the weighted assertion.
+
+\newpage
+\paragraph{Testing the polynomial.}
+Apply the assertion to \(|z_n|\) to obtain a dissociated \(Q\) carrying
+mass at least \(c\sum |z_n|\), with \(0<c\le1\). Choose unit phases
+\(u_n\) with \(z_n u_n=|z_n|\). For \(0<t\le1\), put
+\[
+ H(x)=\int_{\T}\chi_{-1}(y)
+  \prod_{n\in Q}\bigl(1+t\re(u_n\chi_{-n}(x)\chi_1(y))\bigr)\,dy .
+\]
+Each product is nonnegative of integral one in \(x\), hence
+\(\norm H_1\le1\). The linear part is
+\((t/2)\sum_{n\in Q}u_n\chi_{-n}\). Each Fourier coefficient of the
+remainder has modulus at most \(t^2\), by majorizing the higher terms
+coefficientwise by \(t^2\prod_{n\in Q}(1+C_n)\) before the phase
+integration. Testing the polynomial against \(H\) gives
+\[
+ \norm{\sum z_n\chi_n}_\infty
+ \ge (tc/2-t^2)\sum |z_n| .
+\]
+Take \(t=c/4\) and adjoin zero as in Section~\ref{sec:setup}.
+This proves \eqref{eq:sid}.
+
+\section*{The seven formal statements}
+The public theorems in \code{Audit.lean} belong to the namespace
+\code{Green96}. Their types expand the restriction algebras and operating
+hypotheses. In particular, bounded complex-linear functionals on
+\(C(\T,\C)\) represent measures, and convergence along the cofinite
+filter expresses membership in \(c_0(E)\).
+
+\begin{description}
+\item[\code{sidon\_analyticity}] The local disjunction of
+Theorem~\ref{th:main}. The input bound is witnessed by a common
+\(0\le B<\delta\), also when \(E\) is empty.
+\item[\code{green\_96}] The global disjunction uses all real inputs in
+\(A_E\) and \(F\colon\R\to\C\). Its conclusion in the second case is
+analyticity at zero.
+\item[\code{sidon\_analyticity\_exclusive}] Interpolation in \(A_E\)
+is equivalent to the negation of the local analyticity assertion.
+\item[\code{sidon\_characterization}] Inequality~\eqref{eq:sid} is
+equivalent to \(A_E=c_0(E)\). Compactness permits a witness point
+of \(\T\) in place of the supremum for each polynomial.
+\item[\code{stieltjes\_dichotomy}] Either \(B_E=\ell^\infty(E)\)
+or every operator on \([-1,1]\) for \(B_E\) is analytic throughout it.
+The predicate \code{AnalyticOn} uses convergence within the interval.
+\item[\code{interpolation\_equivalence}] The two interpolation
+equalities are equivalent.
+\item[\code{analyticity\_equivalence}] The local conclusion for \(A_E\)
+and the entire closed-interval conclusion for \(B_E\) are equivalent
+as assertions quantified over operators.
+\end{description}
+
+\paragraph{Reference statement.}
+The script \code{verification/compare-statement.sh} imports the proof
+and restates the four definitions and first theorem type from Google
+DeepMind's \href{https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/96.lean}{Formal Conjectures entry for Problem 96}.
+Lean accepts \code{Green96.green\_96} directly as the proof, with no
+conversion lemma. The comparison concerns the operating-function
+question. The separate decomposition question plays no role in this
+type comparison.
+
+\paragraph{Reading the development.}
+The formal result \code{Green411.not\_slow} rules out arbitrarily
+large scales satisfying \eqref{eq:rate} at every positive exponent.
+The proof uses the one exponent in \eqref{eq:numbers}. The following
+table locates the main arguments in \code{Dichotomy/}.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.65\linewidth}@{}}
+\hline
+Part of the proof & Selected modules\\
+\hline
+Finite tests and operation & \code{Tests}, \code{Blocks}, \code{Local},
+  \code{Continuity}, \code{Decay}, \code{Slow}\\
+Choice of \(P\) & \code{SidonBridge}, \code{Dense}, \code{Kernel}\\
+Entropy estimate & \code{Quadratic}, \code{OneStep}, \code{Potential},
+  \code{Reverse}, \code{Maximize}, \code{Contraction}, \code{Bias}\\
+Subset selection & \code{Training}, \code{Mixture}, \code{Cube},
+  \code{Boost}, \code{Pivot}\\
+Common density & \code{Comparison}, \code{Band}, \code{Trunc},
+  \code{Variation}, \code{Overlap}, \code{Correlation}, \code{Amplify}\\
+Rows and translates & \code{Clusters}, \code{Rows}, \code{Gaussian},
+  \code{OffDiagonal}, \code{Diagonal}, \code{Packet}, \code{Translate}\\
+Contradiction & \code{Pattern}, \code{Dichotomy}\\
+Exact alternatives & \code{CZero}, \code{Exact}, \code{Stieltjes},
+  \code{Endpoint}, \code{Equivalence}\\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent
+The development uses Lean 4.37.0 and Mathlib v4.37.0.
+The verification record and source checksums accompany the paper.\\[4pt]
+{\small\noindent\textbf{Repository:}\ \href{https://github.com/aliuyar1234/sidon-analyticity-dichotomy-lean4}{\texttt{github.com/aliuyar1234/sidon-analyticity-dichotomy-lean4}}\\
+\noindent\textbf{Archive:}\ \href{https://doi.org/10.5281/zenodo.25705883}{\texttt{doi:10.5281/zenodo.25705883}}}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{Bourgain}
+J.~Bourgain, \emph{Geometry of Banach Spaces and Harmonic Analysis},
+Proceedings of the International Congress of Mathematicians,
+Berkeley (1986), vol.~2, \S4, pp.~875--877.
+\bibitem{Green}
+B.~Green, \href{https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf}{\emph{100 Open Problems}},
+Problem 96, p.~45.
+\bibitem{Kahane}
+J.-P.~Kahane, \href{https://arxiv.org/abs/0709.4386}{\emph{Ensembles
+quasi-indépendants et ensembles de Sidon, théorie de Bourgain}},
+arXiv:0709.4386 (2007), \S4.
+\bibitem{KK}
+J.-P.~Kahane and Y.~Katznelson,
+\href{https://doi.org/10.1016/j.crma.2007.06.001}{\emph{Entiers aléatoires,
+ensembles de Sidon, densité dans le groupe de Bohr et ensembles d'analyticité}},
+C. R. Math. Acad. Sci. Paris \textbf{345} (2007), 21--24.
+\bibitem{Lee}
+J.~R.~Lee, \href{https://arxiv.org/abs/1508.07109}{\emph{Covering the large
+spectrum and generalized Riesz products}}, arXiv:1508.07109 (2015).
+\bibitem{Lewko}
+M.~Lewko, \href{https://github.com/mrklwk/sidon-decomposition/tree/da9acc7e8752b9d75def28d6ed71bece592f771b}{\emph{The Sidon decomposition problem}},
+Lean formalization, revision \code{da9acc7e8752}. The adapted modules
+in \code{Sidon/} retain the Apache 2.0 license.
+\bibitem{Pisier}
+G.~Pisier, \emph{Arithmetic characterizations of Sidon sets},
+Bull. Amer. Math. Soc. (N.S.) \textbf{8} (1983), 87--89.
+\bibitem{Rider}
+D.~Rider, \href{https://doi.org/10.1215/S0012-7094-75-04264-7}{\emph{Randomly
+continuous functions and Sidon sets}}, Duke Math. J. \textbf{42} (1975), 759--764.
+\bibitem{RP}
+L.~Rodríguez-Piazza, \emph{Analyticité des algèbres de restriction et
+solution du problème de la dichotomie dans le cadre des algèbres
+tensorielles}, Orsay seminar (1987), Exposé~2, especially Theorem~2.3.
+\end{thebibliography}
+\end{document}

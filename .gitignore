@@ -1,0 +1,11 @@
+.lake/
+*.olean
+*.ilean
+*.olean.private
+*.olean.server
+*.olean.ir
+*.aux
+*.out
+*.log
+*.synctex.gz
+.DS_Store
